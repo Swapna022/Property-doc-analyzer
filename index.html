@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DDR Report Generator</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f5f5f3;
+      color: #1a1a1a;
+      min-height: 100vh
+    }
+
+    .app {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1rem
+    }
+
+    .hdr {
+      margin-bottom: 2rem
+    }
+
+    .hdr h1 {
+      font-size: 22px;
+      font-weight: 500
+    }
+
+    .hdr p {
+      font-size: 13px;
+      color: #666;
+      margin-top: 4px
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 1.25rem
+    }
+
+    @media(max-width:560px) {
+      .upload-grid {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .upload-card {
+      background: #fff;
+      border: 0.5px solid rgba(0, 0, 0, 0.15);
+      border-radius: 12px;
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: border-color .15s;
+      display: block
+    }
+
+    .upload-card:hover {
+      border-color: rgba(0, 0, 0, 0.3)
+    }
+
+    .upload-card.has-file {
+      border-color: #1D9E75;
+      border-width: 1px
+    }
+
+    .upload-card input[type=file] {
+      display: none
+    }
+
+    .uicon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: #f0efe8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 12px
+    }
+
+    .upload-card h3 {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 3px
+    }
+
+    .upload-card p {
+      font-size: 13px;
+      color: #666
+    }
+
+    .fname {
+      font-size: 12px;
+      color: #1D9E75;
+      margin-top: 6px;
+      font-weight: 500;
+      word-break: break-all
+    }
+
+    .gen-btn {
+      width: 100%;
+      padding: 13px;
+      background: #1a1a1a;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity .15s;
+      margin-bottom: 1.5rem
+    }
+
+    .gen-btn:hover:not(:disabled) {
+      opacity: .82
+    }
+
+    .gen-btn:disabled {
+      opacity: .35;
+      cursor: not-allowed
+    }
+
+    .status-bar {
+      background: #fff;
+      border: 0.5px solid rgba(0, 0, 0, 0.15);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      display: none
+    }
+
+    .status-bar.on {
+      display: block
+    }
+
+    .slabel {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 8px
+    }
+
+    .pbar {
+      height: 4px;
+      background: #eee;
+      border-radius: 2px;
+      overflow: hidden
+    }
+
+    .pfill {
+      height: 100%;
+      background: #1D9E75;
+      border-radius: 2px;
+      transition: width .5s ease
+    }
+
+    .steps {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap
+    }
+
+    .step {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 100px;
+      background: #f0efe8;
+      color: #888
+    }
+
+    .step.done {
+      background: #E1F5EE;
+      color: #0F6E56
+    }
+
+    .step.active {
+      background: #E6F1FB;
+      color: #185FA5
+    }
+
+    .err {
+      background: #FCEBEB;
+      border: 0.5px solid #F7C1C1;
+      border-radius: 8px;
+      padding: 1rem;
+      color: #A32D2D;
+      font-size: 13px;
+      margin-bottom: 1rem;
+      display: none;
+      line-height: 1.5
+    }
+
+    .err.on {
+      display: block
+    }
+
+    .result {
+      display: none;
+      background: #fff;
+      border: 0.5px solid rgba(0, 0, 0, 0.15);
+      border-radius: 12px;
+      padding: 1.5rem
+    }
+
+    .result.on {
+      display: block
+    }
+
+    .res-title {
+      font-size: 17px;
+      font-weight: 500;
+      margin-bottom: 4px
+    }
+
+    .res-sub {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 1.25rem
+    }
+
+    .sum-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 1.25rem
+    }
+
+    .sum-card {
+      background: #f5f5f3;
+      border-radius: 8px;
+      padding: .85rem
+    }
+
+    .sum-lbl {
+      font-size: 11px;
+      color: #888;
+      margin-bottom: 3px
+    }
+
+    .sum-val {
+      font-size: 22px;
+      font-weight: 500
+    }
+
+    .dl-btn {
+      width: 100%;
+      padding: 12px;
+      background: #1D9E75;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity .15s;
+      margin-top: .5rem
+    }
+
+    .dl-btn:hover:not(:disabled) {
+      opacity: .88
+    }
+
+    .dl-btn:disabled {
+      opacity: .4;
+      cursor: not-allowed
+    }
+
+    .preview {
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 0.5px solid rgba(0, 0, 0, 0.1)
+    }
+
+    .prev-sec {
+      margin-bottom: 1rem
+    }
+
+    .prev-sec-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: .5rem
+    }
+
+    .prev-item {
+      font-size: 13px;
+      line-height: 1.6;
+      padding: 8px 10px;
+      background: #f5f5f3;
+      border-radius: 6px;
+      margin-bottom: 6px
+    }
+
+    .sev-pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 100px;
+      font-weight: 500;
+      margin-left: 6px;
+      flex-shrink: 0
+    }
+
+    .sc {
+      background: #FCEBEB;
+      color: #A32D2D
+    }
+
+    .sh {
+      background: #FAEEDA;
+      color: #854F0B
+    }
+
+    .sm {
+      background: #E6F1FB;
+      color: #185FA5
+    }
+
+    .sl {
+      background: #EAF3DE;
+      color: #3B6D11
+    }
+
+    .info-box {
+      background: #f5f5f3;
+      border: 0.5px solid rgba(0, 0, 0, 0.15);
+      border-radius: 8px;
+      padding: .85rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 13px;
+      color: #666;
+      line-height: 1.6
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="hdr">
+      <h1>DDR Report Generator</h1>
+      <p>Upload inspection and thermal reports — AI analyzes both and generates a downloadable PDF</p>
+    </div>
+
+    <div class="info-box">
+      Upload your two documents below. Supported formats: <strong>PDF, PNG, JPG, TXT</strong>. Powered by Google Gemini
+      &mdash; paste your API key below to get started.
+    </div>
+
+    <div style="margin-bottom:1.25rem">
+      <label
+        style="display:block;font-size:12px;font-weight:500;color:#555;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Gemini
+        API Key</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="password" id="apikey" placeholder="Paste your Gemini API key (AIza...)"
+          style="flex:1;padding:10px 12px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;font-size:13px;background:#fff;outline:none;color:#1a1a1a">
+        <button onclick="toggleKey()" id="toggleBtn"
+          style="padding:10px 14px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;font-size:12px;background:#fff;cursor:pointer;color:#555;white-space:nowrap">Show</button>
+      </div>
+      <div style="font-size:11px;color:#999;margin-top:5px">Free key at <a href="https://aistudio.google.com/app/apikey"
+          target="_blank" style="color:#185FA5">aistudio.google.com</a>. Your key is sent only directly to Google's API.
+      </div>
+    </div>
+
+    <div class="upload-grid">
+      <label class="upload-card" id="ic" for="ifile">
+        <input type="file" id="ifile" accept=".pdf,.txt,.png,.jpg,.jpeg">
+        <div class="uicon">📋</div>
+        <h3>Inspection Report</h3>
+        <p>Site observations &amp; issue descriptions</p>
+        <div class="fname" id="iname"></div>
+      </label>
+      <label class="upload-card" id="tc" for="tfile">
+        <input type="file" id="tfile" accept=".pdf,.txt,.png,.jpg,.jpeg">
+        <div class="uicon">🌡️</div>
+        <h3>Thermal Report</h3>
+        <p>Temperature readings &amp; thermal findings</p>
+        <div class="fname" id="tname"></div>
+      </label>
+    </div>
+
+    <button class="gen-btn" id="gb" disabled>Analyze documents &amp; generate DDR</button>
+    <div class="err" id="eb"></div>
+
+    <div class="status-bar" id="sb">
+      <div class="slabel" id="sl">Processing...</div>
+      <div class="pbar">
+        <div class="pfill" id="pf" style="width:0%"></div>
+      </div>
+      <div class="steps">
+        <span class="step" id="s1">Read files</span>
+        <span class="step" id="s2">Send to AI</span>
+        <span class="step" id="s3">Extract findings</span>
+        <span class="step" id="s4">Structure DDR</span>
+        <span class="step" id="s5">Build PDF</span>
+      </div>
+    </div>
+
+    <div class="result" id="res">
+      <div class="res-title" id="rt">Detailed Diagnostic Report</div>
+      <div class="res-sub" id="rsub"></div>
+      <div class="sum-grid" id="sg"></div>
+      <button class="dl-btn" id="dlb" disabled>⬇ Download PDF Report</button>
+      <div class="preview" id="pv"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    let iFile = null, tFile = null;
+
+    function b64(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result.split(',')[1]);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    }
+    function readText(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsText(file);
+      });
+    }
+
+    $('ifile').onchange = e => { iFile = e.target.files[0]; if (iFile) { $('iname').textContent = iFile.name; $('ic').classList.add('has-file'); } checkReady(); };
+    $('tfile').onchange = e => { tFile = e.target.files[0]; if (tFile) { $('tname').textContent = tFile.name; $('tc').classList.add('has-file'); } checkReady(); };
+    function checkReady() { const k = $('apikey')?.value?.trim(); if (k !== undefined) $('gb').disabled = !(iFile && tFile && k); else $('gb').disabled = !(iFile && tFile); }
+    function toggleKey() { const i = $("apikey"); const b = $("toggleBtn"); if (i.type === "password") { i.type = "text"; b.textContent = "Hide"; } else { i.type = "password"; b.textContent = "Show"; } }
+    document.addEventListener("DOMContentLoaded", () => { $("apikey").addEventListener("input", checkReady); });
+    function setstep(n, s) { $('s' + n).className = 'step ' + (s === 'done' ? 'done' : s === 'active' ? 'active' : ''); }
+    function prog(p, l) { $('pf').style.width = p + '%'; $('sl').textContent = l; }
+    function showErr(m) { $('eb').innerHTML = m; $('eb').classList.add('on'); }
+
+    $('gb').onclick = run;
+
+    async function run() {
+      $('eb').classList.remove('on');
+      $('res').classList.remove('on');
+      $('sb').classList.add('on');
+      $('gb').disabled = true;
+
+      try {
+        prog(8, 'Reading files...'); setstep(1, 'active');
+
+        setstep(1, 'done'); setstep(2, 'active');
+        prog(25, 'Sending to Gemini for analysis...');
+
+        const PROMPT = `You are an expert building diagnostics engineer. You have been given two documents:
+1. An Inspection Report with visual site observations
+2. A Thermal Report with infrared camera findings and temperature readings
+
+Carefully read both documents. Then return ONLY a valid JSON object with no markdown fences, no explanation, no extra text — just raw JSON.
+
+Required JSON structure:
+{
+  "property_name": "extract from docs or use Property Inspection Report",
+  "report_date": "extract from docs or use today",
+  "inspector": "name or Not Available",
+  "client": "name or Not Available",
+  "property_address": "address or Not Available",
+  "summary_overview": "3-4 sentences summarising the overall condition of the property in plain English for a non-technical client",
+  "total_issues": <number>,
+  "critical_count": <number>,
+  "high_count": <number>,
+  "medium_count": <number>,
+  "low_count": <number>,
+  "area_observations": [
+    {
+      "area": "area name",
+      "observation": "combined finding from inspection + thermal in plain English",
+      "thermal_finding": "specific temperature data and thermal anomaly description, or Not Available",
+      "image_note": "Image Not Available"
+    }
+  ],
+  "root_causes": [
+    {"area": "area name", "cause": "probable root cause in plain English"}
+  ],
+  "severity_assessment": [
+    {"area": "area name", "severity": "Critical or High or Medium or Low", "reasoning": "brief plain English reasoning"}
+  ],
+  "recommended_actions": [
+    {"action": "specific recommended action", "priority": "Immediate or Short-term or Long-term", "area": "area name"}
+  ],
+  "additional_notes": "any important observations, disclaimers, or notes not captured above",
+  "missing_info": [
+    {"field": "what information is missing", "note": "Not Available"}
+  ],
+  "conflicts": [
+    {"topic": "topic where docs conflict", "description": "describe the conflict"}
+  ]
+}
+
+STRICT RULES:
+- Do NOT invent any facts not present in the documents
+- If information is missing write Not Available
+- If two documents conflict on the same point add it to conflicts array
+- Use simple plain English — avoid jargon
+- Merge inspection and thermal findings per area without duplicating
+- Return ONLY the JSON object`;
+
+
+        const GEMINI_KEY = $('apikey').value.trim();
+        if (!GEMINI_KEY) throw new Error('Please enter your Gemini API key.');
+
+        // Build Gemini request parts
+        const parts = [];
+        async function addFileGemini(file, label) {
+          if (file.type === 'text/plain') {
+            const txt = await readText(file);
+            parts.push({ text: `=== ${label} ===\n${txt}\n=== END ${label} ===` });
+          } else {
+            const data = await b64(file);
+            parts.push({ inline_data: { mime_type: file.type, data } });
+            parts.push({ text: `[Above file is: ${label}]` });
+          }
+        }
+        await addFileGemini(iFile, 'INSPECTION REPORT');
+        await addFileGemini(tFile, 'THERMAL REPORT');
+        parts.push({ text: PROMPT });
+
+        const geminiBody = {
+          contents: [{ role: 'user', parts }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json'
+          },
+        };
+
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`,
+          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(geminiBody) }
+        );
+
+        setstep(2, 'done'); setstep(3, 'active');
+        prog(55, 'AI extracting findings...');
+
+        if (!resp.ok) {
+          const e = await resp.json().catch(() => ({}));
+          throw new Error('Gemini API error ' + resp.status + ': ' + (e.error?.message || resp.statusText));
+        }
+
+        const apiData = await resp.json();
+        const candidate = apiData.candidates?.[0];
+        if (candidate?.finishReason === 'MAX_TOKENS') throw new Error('Response was cut off (MAX_TOKENS). This should not happen with increased limits — try again.');
+        let raw = (candidate?.content?.parts || []).map(p => p.text || '').join('').trim();
+
+        setstep(3, 'done'); setstep(4, 'active');
+        prog(70, 'Structuring DDR...');
+
+        raw = raw.replace(/^```json\s*/i, '').replace(/^```/, '').replace(/```\s*$/, '').trim();
+        const js = raw.indexOf('{'), je = raw.lastIndexOf('}');
+        if (js !== -1 && je !== -1) raw = raw.substring(js, je + 1);
+
+        let ddr;
+        try { ddr = JSON.parse(raw); }
+        catch (e) { throw new Error('Could not parse AI response. Raw: ' + raw.substring(0, 200)); }
+
+        setstep(4, 'done'); setstep(5, 'active');
+        prog(85, 'Building PDF...');
+
+        const pdfBytes = buildPdf(ddr);
+        setupDownload(pdfBytes, ddr);
+        renderPreview(ddr);
+
+        setstep(5, 'done');
+        prog(100, 'Done — report ready!');
+        setTimeout(() => $('sb').classList.remove('on'), 2000);
+        $('res').classList.add('on');
+        $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      } catch (err) {
+        $('sb').classList.remove('on');
+        showErr('<strong>Error:</strong> ' + err.message + '<br><small>Check your Gemini API key and try again.</small>');
+        $('gb').disabled = false;
+        [1, 2, 3, 4, 5].forEach(n => setstep(n, ''));
+      }
+    }
+
+    function buildPdf(d) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+      const W = 595, ML = 50, MR = 50, CW = W - ML - MR;
+      let y = 50;
+
+      const TEAL = '#0F6E56', TEAL_BG = '#E1F5EE', DARK = '#1a1a1a', MID = '#555', LIGHT = '#999', BDR = '#e0e0e0';
+      const RBG = '#FCEBEB', RFG = '#A32D2D', ABG = '#FAEEDA', AFG = '#854F0B';
+      const BLBG = '#E6F1FB', BLFG = '#185FA5', GBG = '#EAF3DE', GFG = '#3B6D11';
+
+      function chk(n = 60) { if (y + n > 820) { doc.addPage(); y = 50; } }
+      function hln(yy, c = BDR) { doc.setDrawColor(c); doc.setLineWidth(.5); doc.line(ML, yy, W - MR, yy); }
+
+      function badge(txt, x, yy, bg, fg) {
+        doc.setFillColor(bg);
+        const tw = doc.getTextWidth(txt);
+        const pw = tw + 14, ph = 16;
+        doc.roundedRect(x, yy - 12, pw, ph, 7, 7, 'F');
+        doc.setTextColor(fg); doc.setFontSize(9); doc.setFont('helvetica', 'bold');
+        doc.text(txt, x + 7, yy);
+        return pw + 6;
+      }
+
+      function sevBadge(sev, x, yy) {
+        const m = { Critical: [RBG, RFG], High: [ABG, AFG], Medium: [BLBG, BLFG], Low: [GBG, GFG] };
+        const [bg, fg] = m[sev] || [GBG, GFG];
+        return badge(sev, x, yy, bg, fg);
+      }
+
+      function wrap(txt, maxW, fs, style = 'normal') {
+        doc.setFontSize(fs); doc.setFont('helvetica', style);
+        return doc.splitTextToSize(String(txt || ''), maxW);
+      }
+
+      function secHdr(num, title) {
+        chk(50); y += 14;
+        doc.setFillColor('#f8f8f6'); doc.rect(ML, y - 14, CW, 24, 'F');
+        doc.setFillColor(TEAL); doc.rect(ML, y - 14, 4, 24, 'F');
+        doc.setTextColor(TEAL); doc.setFontSize(9); doc.setFont('helvetica', 'bold');
+        doc.text(String(num), ML + 12, y);
+        doc.setTextColor(DARK); doc.setFontSize(12); doc.setFont('helvetica', 'bold');
+        doc.text(title.toUpperCase(), ML + 28, y);
+        y += 18;
+      }
+
+      // Cover header
+      doc.setFillColor(TEAL); doc.rect(0, 0, W, 118, 'F');
+      doc.setTextColor('#fff'); doc.setFontSize(21); doc.setFont('helvetica', 'bold');
+      doc.text('DETAILED DIAGNOSTIC REPORT', ML, 50);
+      doc.setFontSize(11); doc.setFont('helvetica', 'normal');
+      doc.text('AI-Assisted Property Inspection Analysis', ML, 70);
+      doc.setFontSize(10); doc.setTextColor('#bde8d8');
+      doc.text(d.property_name || 'Property Inspection Report', ML, 90);
+      y = 138;
+
+      // Meta
+      const meta = [['Property', d.property_name || 'Not Available'], ['Client', d.client || 'Not Available'],
+      ['Inspector', d.inspector || 'Not Available'], ['Date', d.report_date || 'Not Available'],
+      ['Address', d.property_address || 'Not Available']];
+      meta.forEach(([k, v]) => {
+        chk(22);
+        doc.setTextColor(MID); doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.text(k.toUpperCase(), ML, y);
+        doc.setTextColor(DARK); doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+        const lines = wrap(v, CW - 90, 10); doc.text(lines, ML + 95, y);
+        y += Math.max(16, lines.length * 13);
+      });
+      y += 8; hln(y); y += 14;
+
+      // Summary cards
+      const cards = [['Total Issues', d.total_issues || 0, null, DARK], ['Critical', d.critical_count || 0, RBG, RFG],
+      ['High', d.high_count || 0, ABG, AFG], ['Medium', d.medium_count || 0, BLBG, BLFG], ['Low', d.low_count || 0, GBG, GFG]];
+      const cw = Math.floor(CW / cards.length) - 6; let cx = ML; chk(70);
+      cards.forEach(([l, v, bg, fg]) => {
+        if (bg) doc.setFillColor(bg); else doc.setFillColor('#f5f5f3');
+        doc.roundedRect(cx, y, cw, 52, 6, 6, 'F');
+        doc.setTextColor(fg || MID); doc.setFontSize(8); doc.setFont('helvetica', 'bold');
+        doc.text(l.toUpperCase(), cx + 8, y + 16);
+        doc.setFontSize(22); doc.setFont('helvetica', 'bold'); doc.text(String(v), cx + 8, y + 40);
+        cx += cw + 8;
+      });
+      y += 66;
+
+      // Sec 1
+      secHdr(1, 'Property Issue Summary');
+      const ov = wrap(d.summary_overview || 'Not Available', CW, 10);
+      doc.setTextColor(DARK); doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(ov, ML, y);
+      y += ov.length * 14 + 10;
+
+      // Sec 2
+      secHdr(2, 'Area-Wise Observations');
+      (d.area_observations || []).forEach((o, i) => {
+        const aLines = wrap(o.observation || '', CW - 18, 10);
+        const hasT = o.thermal_finding && o.thermal_finding !== 'Not Available';
+        const tLines = hasT ? wrap('Thermal: ' + o.thermal_finding, CW - 18, 9) : [];
+        const bH = 30 + (aLines.length * 13) + (tLines.length * 12) + 22;
+        chk(bH + 8);
+        doc.setFillColor('#f9f9f7'); doc.roundedRect(ML, y, CW, bH, 5, 5, 'F');
+        doc.setFillColor(TEAL); doc.roundedRect(ML, y, 4, bH, 2, 2, 'F');
+        doc.setTextColor(TEAL); doc.setFontSize(9); doc.setFont('helvetica', 'bold');
+        doc.text((o.area || 'Area ' + (i + 1)).toUpperCase(), ML + 12, y + 15);
+        doc.setTextColor(DARK); doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+        doc.text(aLines, ML + 12, y + 28);
+        if (hasT) {
+          doc.setTextColor(BLFG); doc.setFontSize(9);
+          doc.text(tLines, ML + 12, y + 28 + aLines.length * 13 + 4);
+        }
+        doc.setTextColor(LIGHT); doc.setFontSize(8); doc.setFont('helvetica', 'italic');
+        doc.text('Image Not Available', ML + 12, y + bH - 8);
+        y += bH + 10;
+      });
+
+      // Sec 3
+      secHdr(3, 'Probable Root Cause');
+      (d.root_causes || []).forEach(r => {
+        const cL = wrap(r.cause || 'Not Available', CW - 18, 10);
+        const bH = 20 + cL.length * 13 + 10; chk(bH + 8);
+        doc.setFillColor('#f0faf5'); doc.setDrawColor(TEAL); doc.setLineWidth(1);
+        doc.roundedRect(ML, y, CW, bH, 4, 4, 'FD');
+        doc.setTextColor(TEAL); doc.setFontSize(9); doc.setFont('helvetica', 'bold');
+        doc.text((r.area || '').toUpperCase(), ML + 10, y + 14);
+        doc.setTextColor(DARK); doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+        doc.text(cL, ML + 10, y + 28); y += bH + 8;
+      });
+
+      // Sec 4
+      secHdr(4, 'Severity Assessment');
+      chk(28);
+      doc.setFillColor('#f0f0ee'); doc.rect(ML, y, CW, 20, 'F');
+      doc.setTextColor(MID); doc.setFontSize(9); doc.setFont('helvetica', 'bold');
+      doc.text('AREA', ML + 8, y + 13); doc.text('SEVERITY', W - MR - 90, y + 13); doc.text('REASONING', ML + 175, y + 13);
+      y += 22;
+      (d.severity_assessment || []).forEach((s, i) => {
+        const rL = wrap(s.reasoning || '', CW - 230, 9);
+        const rH = Math.max(24, rL.length * 12 + 12); chk(rH + 4);
+        if (i % 2 === 0) { doc.setFillColor('#fafaf8'); doc.rect(ML, y, CW, rH, 'F'); }
+        doc.setTextColor(DARK); doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+        doc.text(wrap(s.area || '', 165, 10), ML + 8, y + 14);
+        sevBadge(s.severity || 'Low', W - MR - 90, y + 16);
+        doc.setTextColor(MID); doc.setFontSize(9); doc.text(rL, ML + 175, y + 14);
+        hln(y + rH, '#ebebeb'); y += rH;
+      }); y += 10;
+
+      // Sec 5
+      secHdr(5, 'Recommended Actions');
+      (d.recommended_actions || []).forEach((a, i) => {
+        const pm = { Immediate: [RBG, RFG], 'Short-term': [ABG, AFG], 'Long-term': [GBG, GFG] };
+        const [pb, pf] = pm[a.priority] || [BLBG, BLFG];
+        const aL = wrap(a.action || '', CW - 36, 10);
+        const bH = 12 + aL.length * 13 + 6 + 18 + 10;
+        chk(bH + 8);
+        doc.setFillColor('#f9f9f7'); doc.roundedRect(ML, y, CW, bH, 4, 4, 'F');
+        doc.setFillColor(TEAL_BG); doc.circle(ML + 16, y + 12 + 6, 10, 'F');
+        doc.setTextColor(TEAL); doc.setFontSize(10); doc.setFont('helvetica', 'bold');
+        doc.text(String(i + 1), ML + 16, y + 12 + 6 + 3.5, { align: 'center' });
+        doc.setTextColor(DARK); doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+        doc.text(aL, ML + 32, y + 14);
+        const badgeY = y + 12 + aL.length * 13 + 6 + 14;
+        badge(a.priority || '', ML + 32, badgeY, pb, pf);
+        y += bH + 8;
+      });
+
+      // Sec 6
+      secHdr(6, 'Additional Notes'); chk(40);
+      const nL = wrap(d.additional_notes || 'No additional notes.', CW, 10);
+      doc.setTextColor(MID); doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+      doc.text(nL, ML, y); y += nL.length * 14 + 10;
+      if (d.conflicts && d.conflicts.length) {
+        chk(50);
+        const ct = 'Conflicting information detected: ' + d.conflicts.map(c => c.topic + ': ' + c.description).join(' | ');
+        const cL = wrap(ct, CW - 22, 9); const cH = cL.length * 13 + 18;
+        doc.setFillColor(ABG); doc.setDrawColor(AFG); doc.setLineWidth(1);
+        doc.roundedRect(ML, y, CW, cH, 5, 5, 'FD');
+        doc.setTextColor(AFG); doc.setFontSize(9); doc.text(cL, ML + 10, y + 14); y += cH + 10;
+      }
+
+      // Sec 7
+      secHdr(7, 'Missing or Unclear Information');
+      const mis = d.missing_info || [];
+      if (!mis.length) {
+        doc.setTextColor(MID); doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+        doc.text('All required information was present in the provided documents.', ML, y); y += 18;
+      } else {
+        mis.forEach(m => {
+          chk(30);
+          doc.setFillColor('#f5f5f3'); doc.roundedRect(ML, y, CW, 26, 4, 4, 'F');
+          badge('Not Available', ML + 8, y + 17, '#e0e0e0', '#555555');
+          doc.setTextColor(DARK); doc.setFontSize(10); doc.setFont('helvetica', 'bold');
+          doc.text((m.field || '') + ':', ML + 112, y + 17);
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(MID);
+          const nl = wrap(m.note || 'Not Available', CW - 172, 10);
+          doc.text(nl[0] || '', ML + 112 + doc.getTextWidth((m.field || '') + ':') + 6, y + 17);
+          y += 32;
+        });
+      }
+
+      // Footer on all pages
+      const tp = doc.internal.getNumberOfPages();
+      for (let p = 1; p <= tp; p++) {
+        doc.setPage(p);
+        doc.setFillColor('#f5f5f3'); doc.rect(0, 820, W, 30, 'F');
+        doc.setTextColor(LIGHT); doc.setFontSize(8); doc.setFont('helvetica', 'normal');
+        doc.text('DDR — Detailed Diagnostic Report | AI-Assisted Analysis', ML, 834);
+        doc.text('Page ' + p + ' of ' + tp, W - MR, 834, { align: 'right' });
+        doc.text(d.report_date || '', W / 2, 834, { align: 'center' });
+      }
+
+      return doc.output('arraybuffer');
+    }
+
+    function setupDownload(pdfBytes, d) {
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const btn = $('dlb'); btn.disabled = false;
+      btn.onclick = () => {
+        const a = document.createElement('a');
+        a.href = url; a.download = 'DDR_' + (d.property_name || 'Report').replace(/\s+/g, '_') + '.pdf'; a.click();
+      };
+    }
+
+    function renderPreview(d) {
+      $('rt').textContent = d.property_name || 'Detailed Diagnostic Report';
+      $('rsub').textContent = 'Inspector: ' + (d.inspector || 'N/A') + ' | Date: ' + (d.report_date || 'N/A') + ' | ' + ((d.total_issues) || 0) + ' issues found';
+      $('sg').innerHTML = [
+        ['Total Issues', d.total_issues || 0, null, null],
+        ['Critical', d.critical_count || 0, '#FCEBEB', '#A32D2D'],
+        ['High', d.high_count || 0, '#FAEEDA', '#854F0B'],
+        ['Low/Med', (d.medium_count || 0) + (d.low_count || 0), '#E1F5EE', '#0F6E56'],
+      ].map(([l, v, bg, fg]) => `<div class="sum-card"${bg ? ` style="background:${bg}"` : ''}><div class="sum-lbl"${fg ? ` style="color:${fg}"` : ''}>${l}</div><div class="sum-val"${fg ? ` style="color:${fg}"` : ''}>${v}</div></div>`).join('');
+
+      const sc = { Critical: 'sc', High: 'sh', Medium: 'sm', Low: 'sl' };
+      let html = '';
+      if (d.area_observations?.length) {
+        html += `<div class="prev-sec"><div class="prev-sec-title">Area observations</div>`;
+        d.area_observations.slice(0, 5).forEach(o => {
+          html += `<div class="prev-item"><strong>${o.area}:</strong> ${o.observation}${o.thermal_finding && o.thermal_finding !== 'Not Available' ? `<br><span style="font-size:12px;color:#185FA5">🌡 ${o.thermal_finding}</span>` : ''}</div>`;
+        });
+        if (d.area_observations.length > 5) html += `<div style="font-size:12px;color:#888;margin-top:4px">+${d.area_observations.length - 5} more areas in the PDF</div>`;
+        html += '</div>';
+      }
+      if (d.severity_assessment?.length) {
+        html += `<div class="prev-sec"><div class="prev-sec-title">Severity assessment</div>`;
+        d.severity_assessment.forEach(s => {
+          html += `<div class="prev-item" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><span><strong>${s.area}:</strong> ${s.reasoning}</span><span class="sev-pill ${sc[s.severity] || 'sl'}">${s.severity}</span></div>`;
+        });
+        html += '</div>';
+      }
+      $('pv').innerHTML = html;
+    }
+  </script>
+</body>
+
+</html>
